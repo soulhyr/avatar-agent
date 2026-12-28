@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Avatar Agent</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">
+  { "imports": {
+      "three": "./vendor/three/build/three.module.js",
+      "three/addons/": "./vendor/three/examples/jsm/",
+      "talkinghead": "./vendor/talkinghead/talkinghead.mjs",
+      "headaudio": "./vendor/headaudio/headaudio.min.mjs"
+  } }
+  </script>
+</head>
+<body>
+  <div id="avatar"></div>
+
+  <header>
+    <span id="status" class="pill" data-state="loading">불러오는 중</span>
+    <span id="metrics"></span>
+  </header>
+
+  <div id="overlay">
+    <div class="card">
+      <h1>Avatar Agent</h1>
+      <p id="overlay-msg">아바타를 불러오는 중입니다…</p>
+      <button id="start" disabled>대화 시작</button>
+      <p class="hint">Chrome 에서 마이크 권한을 허용해 주세요. 이어폰을 쓰면 아바타 목소리가 마이크로 들어가지 않아 더 안정적입니다.</p>
+    </div>
+  </div>
+
+  <main>
+    <div id="log" aria-live="polite"></div>
+    <form id="controls">
+      <button type="button" id="mic" title="마이크 켜기/끄기" aria-pressed="true">마이크 켜짐</button>
+      <input id="text" type="text" autocomplete="off" placeholder="직접 입력해도 됩니다">
+      <button type="submit" id="send">보내기</button>
+      <button type="button" id="stop" title="아바타 말 멈추기">멈춤</button>
+    </form>
+  </main>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

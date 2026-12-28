@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+.pytest_cache/
+web/avatars/*
+!web/avatars/.gitkeep
+models/
+node_modules/
