@@ -3,6 +3,7 @@ __pycache__/
 *.pyc
 .env
 .pytest_cache/
-web/avatars/*.glb
+web/avatars/*
+!web/avatars/.gitkeep
 models/
 node_modules/

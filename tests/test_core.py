@@ -81,7 +81,10 @@ def make_client(**cfg_over):
     cfg = Config()
     for k, v in cfg_over.items():
         setattr(cfg, k, v)
-    app = create_app(cfg, stt=MockSTT("테스트 문장입니다."), llm=MockLLM(), tts=MockTTS())
+    app = create_app(
+        cfg, stt=MockSTT("테스트 문장입니다."), llm=MockLLM(), tts=MockTTS(),
+        segmenter_factory=lambda: Segmenter(vad=FakeVAD(), silence_ms=300),
+    )
     return TestClient(app)
 
 
@@ -128,3 +131,27 @@ def test_config_endpoint():
         r = client.get("/api/config").json()
         assert r["providers"] == {"stt": "mock", "llm": "mock", "tts": "mock"}
         assert client.get("/").status_code == 200 or True
+
+
+def test_voice_turn_and_barge_in():
+    with make_client() as client, client.websocket_connect("/ws") as ws:
+        ws.receive_json()
+        ws.send_bytes(pcm(0.3, False) + pcm(0.8, True) + pcm(0.5, False))
+        msgs = drain(ws, "audio_start")
+        kinds = [m["type"] for m in msgs]
+        assert kinds.count("vad") == 2
+        assert next(m for m in msgs if m["type"] == "user_text")["text"] == "테스트 문장입니다."
+        # The user starts talking again while the avatar is still replying.
+        ws.send_bytes(pcm(0.5, True))
+        msgs = drain(ws, "interrupt")
+        assert "audio_end" not in [m["type"] for m in msgs]
+
+
+def test_no_barge_in_ignores_speech_during_reply():
+    with make_client(barge_in=False) as client, client.websocket_connect("/ws") as ws:
+        ws.receive_json()
+        ws.send_json({"type": "text", "text": "안녕"})
+        drain(ws, "audio_start")
+        ws.send_bytes(pcm(0.5, True) + pcm(0.5, False))
+        kinds = [m["type"] for m in drain(ws, "metrics")]
+        assert "interrupt" not in kinds and "audio_end" in kinds
