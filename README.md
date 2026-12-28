@@ -77,6 +77,12 @@ Chrome에서 <http://127.0.0.1:8000> 을 열고 **대화 시작**을 누른 뒤 
 STT_PROVIDER=mock LLM_PROVIDER=mock TTS_PROVIDER=mock python -m server
 ```
 
+### 문제가 생기면
+
+- **GPU가 있는데 CPU로 전환된다는 로그가 나올 때**: CUDA 12와 cuDNN 9 라이브러리가 필요합니다. Linux에서는 `pip install nvidia-cublas-cu12 nvidia-cudnn-cu12`로 설치할 수 있습니다.
+- **응답이 느릴 때**: 왼쪽 위 지연 시간에서 어느 단계가 느린지 확인합니다. LLM이 느리면 `CLAUDE_MODEL=claude-haiku-5-5`, 인식이 느리면 `STT_MODEL=base`, 합성이 느리면 `TTS_STEPS`를 낮춥니다.
+- **마이크가 안 될 때**: 주소가 `localhost` 또는 `127.0.0.1`인지, Chrome 주소창의 마이크 권한이 허용인지 확인합니다.
+
 ## 설정 (.env)
 
 | 변수 | 기본값 | 설명 |

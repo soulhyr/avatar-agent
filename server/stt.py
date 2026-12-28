@@ -16,14 +16,25 @@ class WhisperSTT:
         from faster_whisper import WhisperModel
 
         has_gpu = ctranslate2.get_cuda_device_count() > 0
-        if model == "auto":
-            model = "large-v3-turbo" if has_gpu else "small"
-        device = "cuda" if has_gpu else "cpu"
-        compute = "float16" if has_gpu else "int8"
-        log.info("loading whisper model %s on %s (%s)", model, device, compute)
-        self.model = WhisperModel(model, device=device, compute_type=compute)
+        auto = model == "auto"
         self.language = None if language in ("", "auto") else language
-        self.name = f"faster-whisper:{model}@{device}"
+        attempts = [("cuda", "float16")] if has_gpu else []
+        attempts.append(("cpu", "int8"))
+        for device, compute in attempts:
+            name = ("large-v3-turbo" if device == "cuda" else "small") if auto else model
+            log.info("loading whisper model %s on %s (%s)", name, device, compute)
+            try:
+                self.model = WhisperModel(name, device=device, compute_type=compute)
+                # A GPU without the CUDA/cuDNN libraries only fails at the first
+                # inference, so run one now. This also warms the model up.
+                self.transcribe(np.zeros(16000, dtype=np.float32))
+            except Exception as e:
+                if device == "cpu":
+                    raise
+                log.warning("GPU 로 음성 인식을 시작하지 못해 CPU 로 전환합니다: %s", e)
+                continue
+            self.name = f"faster-whisper:{name}@{device}"
+            break
 
     def transcribe(self, audio: np.ndarray) -> str:
         segments, _ = self.model.transcribe(

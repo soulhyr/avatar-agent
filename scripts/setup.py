@@ -77,7 +77,6 @@ def load_models() -> None:
     step("음성 합성 모델(Supertonic) 준비 중")
     tts = SupertonicTTS(cfg.tts_voice, cfg.tts_language, cfg.tts_speed, cfg.tts_steps)
     sentence = "안녕하세요, 만나서 반가워요."
-    tts.synthesize(sentence)  # warm-up
     t = time.monotonic()
     pcm = tts.synthesize(sentence)
     took = time.monotonic() - t

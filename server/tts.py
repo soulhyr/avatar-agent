@@ -27,6 +27,7 @@ class SupertonicTTS:
         self.steps = steps
         self.sample_rate = int(self.tts.sample_rate)
         self.name = f"supertonic:{voice}"
+        self.synthesize("안녕하세요.")  # the first synthesis is slow; do it before a user waits on it
 
     def synthesize(self, text: str) -> bytes:
         wav, _ = self.tts.synthesize(

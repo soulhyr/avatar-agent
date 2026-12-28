@@ -65,10 +65,11 @@ class Session:
                 await self._cancel_turn(interrupt_client=True)
                 self._turn = asyncio.create_task(self._run_turn(text=text))
         elif kind == "playback_end":
-            if msg.get("id") == self._response_id:
+            # A pause between sentences can end playback early; the client reports
+            # again once the whole reply has played, so only that one counts.
+            if msg.get("id") == self._response_id and not self._busy:
                 self._client_playing = False
-                if not self._busy:
-                    await self.send(type="state", value="listening")
+                await self.send(type="state", value="listening")
         elif kind == "interrupt":
             await self._cancel_turn(interrupt_client=True)
             await self.send(type="state", value="listening")

@@ -17,6 +17,8 @@ let micStream, micCtx, micOn = true;
 let responseId = 0;        // id of the reply currently being played
 let lastAssistant = null;  // log bubble that the current reply appends to
 let serverState = "listening";
+let playing = false;        // audio is coming out of the speakers right now
+let replyComplete = true;   // the server has sent the whole reply
 
 function setStatus(state) {
   el.status.dataset.state = state;
@@ -137,6 +139,7 @@ function onServerMessage(msg) {
       break;
     case "audio_start":
       responseId = msg.id;
+      replyComplete = false;
       lastAssistant = null;
       break;
     case "assistant_text":
@@ -145,9 +148,13 @@ function onServerMessage(msg) {
       el.log.scrollTop = el.log.scrollHeight;
       break;
     case "audio_end":
+      replyComplete = true;
       head.streamNotifyEnd();
+      // Playback may already have run dry before the server finished the reply.
+      if (!playing) send({ type: "playback_end", id: responseId });
       break;
     case "interrupt":
+      replyComplete = true;
       head.streamInterrupt();
       lastAssistant = null;
       break;
@@ -176,8 +183,11 @@ async function start() {
     await head.audioCtx.resume();
     await head.streamStart(
       { sampleRate: config.tts_sample_rate, lipsyncType: "visemes", waitForAudioChunks: true },
-      null,
-      () => send({ type: "playback_end", id: responseId }),
+      () => { playing = true; },
+      () => {
+        playing = false;
+        if (replyComplete) send({ type: "playback_end", id: responseId });
+      },
     );
     await setupLipsync();
   } catch (err) {
